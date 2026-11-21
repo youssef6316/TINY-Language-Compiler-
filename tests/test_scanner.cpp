@@ -1,3 +1,6 @@
+// Keep assert() active even in Release builds (CI runs the Release preset).
+#undef NDEBUG
+
 #include "Scanner.h"
 #include <iostream>
 #include <cassert>
@@ -96,12 +99,42 @@ void testExportFormat() {
     std::cout << "[PASS] Export format test passed\n";
 }
 
+void testInputEndingMidToken() {
+    // Regression: these inputs end right after an identifier, a number, a lone
+    // ':' or a '//' comment with no trailing newline. They used to make
+    // getToken() re-scan the last token forever (the app froze on "read x").
+    struct Case { const char* src; size_t expectedTokens; };
+    const Case cases[] = {
+        {"read x", 2},
+        {"x := 42", 3},
+        {"x :", 2},          // x, then UNKNOWN for the lone ':'
+        {"x // comment", 1},
+        {"{ unterminated", 1},
+    };
+    for (const auto& c : cases) {
+        Scanner scanner(c.src);
+        auto tokens = scanner.tokenizeAll();
+        if (tokens.size() != c.expectedTokens) {
+            std::cerr << "Input \"" << c.src << "\" gave " << tokens.size()
+                      << " tokens, expected " << c.expectedTokens << "\n";
+            assert(false);
+        }
+    }
+
+    // Line/column bookkeeping still right after the fix.
+    Scanner scanner("read x");
+    auto tokens = scanner.tokenizeAll();
+    assert(tokens[1].value == "x" && tokens[1].line == 1 && tokens[1].column == 6);
+    std::cout << "[PASS] Input ending in the middle of a token terminates\n";
+}
+
 int main() {
     std::cout << "=== Running TINY Scanner Unit Tests ===\n";
     testBasicKeywordsAndSymbols();
     testFactorialTinyProgram();
     testInvalidTokensAndErrorHandling();
     testExportFormat();
+    testInputEndingMidToken();
     std::cout << "=== All Unit Tests Passed Successfully! ===\n";
     return 0;
 }
