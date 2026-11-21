@@ -70,6 +70,14 @@ struct Token {
 std::string tokenTypeToString(TokenType type);
 
 /**
+ * @brief Reverse of tokenTypeToString(): maps a canonical type name such as
+ * "IDENTIFIER" or "ASSIGN" back to its TokenType. Surrounding whitespace is
+ * ignored and the match is case-insensitive ("identifier" is accepted too).
+ * @return true if the name was recognised, false otherwise (outType untouched).
+ */
+bool tokenTypeFromString(const std::string& name, TokenType& outType);
+
+/**
  * @brief Returns a broad category string for the token (Keyword, Identifier, etc.).
  */
 std::string tokenCategoryToString(TokenType type);

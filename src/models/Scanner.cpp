@@ -42,6 +42,10 @@ void Scanner::reset() {
 
 char Scanner::getNextChar() {
     if (m_cursor >= m_source.size()) {
+        // Still advance past the end so that a following ungetNextChar() is
+        // balanced. Without this, a token that ends exactly at EOF (e.g. "read x")
+        // would be un-read one character too far and re-scanned forever.
+        ++m_cursor;
         return '\0';
     }
     char c = m_source[m_cursor++];
@@ -56,6 +60,11 @@ char Scanner::getNextChar() {
 
 void Scanner::ungetNextChar() {
     if (m_cursor == 0) return;
+    if (m_cursor > m_source.size()) {
+        // Undoing a virtual EOF read: no real character, so line/col are unchanged.
+        m_cursor--;
+        return;
+    }
     m_cursor--;
     char c = m_source[m_cursor];
     if (c == '\n') {

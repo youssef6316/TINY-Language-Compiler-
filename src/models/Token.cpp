@@ -1,5 +1,8 @@
 #include "Token.h"
 
+#include <algorithm>
+#include <cctype>
+
 std::string Token::toExportString() const {
     return value + " , " + tokenTypeToString(type);
 }
@@ -30,6 +33,32 @@ std::string tokenTypeToString(TokenType type) {
         case TokenType::UNKNOWN:      return "UNKNOWN";
         default:                      return "UNKNOWN";
     }
+}
+
+bool tokenTypeFromString(const std::string& name, TokenType& outType) {
+    // Trim surrounding whitespace and normalise to upper case.
+    size_t first = name.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos) return false;
+    size_t last = name.find_last_not_of(" \t\r\n");
+    std::string key = name.substr(first, last - first + 1);
+    std::transform(key.begin(), key.end(), key.begin(),
+                   [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
+
+    static const TokenType kAll[] = {
+        TokenType::ENDFILE, TokenType::IF, TokenType::THEN, TokenType::ELSE,
+        TokenType::END, TokenType::REPEAT, TokenType::UNTIL, TokenType::READ,
+        TokenType::WRITE, TokenType::IDENTIFIER, TokenType::NUMBER,
+        TokenType::ASSIGN, TokenType::EQUAL, TokenType::LESSTHAN, TokenType::PLUS,
+        TokenType::MINUS, TokenType::MULT, TokenType::DIV, TokenType::SEMICOLON,
+        TokenType::OPENBRACKET, TokenType::CLOSEDBRACKET, TokenType::UNKNOWN
+    };
+    for (TokenType t : kAll) {
+        if (tokenTypeToString(t) == key) {
+            outType = t;
+            return true;
+        }
+    }
+    return false;
 }
 
 std::string tokenCategoryToString(TokenType type) {
