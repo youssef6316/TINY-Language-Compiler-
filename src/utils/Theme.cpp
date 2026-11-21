@@ -22,6 +22,13 @@ const QString Theme::COLOR_TOKEN_OPERATOR     = "#F6BB84";
 const QString Theme::COLOR_TOKEN_DELIMITER    = "#C0C7D3";
 const QString Theme::COLOR_TOKEN_ERROR        = "#FFB4AB";
 
+const QString Theme::COLOR_NODE_STMT          = "#9FCAFF";
+const QString Theme::COLOR_NODE_OP            = "#F6BB84";
+const QString Theme::COLOR_NODE_CONST         = "#D7A6FF";
+const QString Theme::COLOR_NODE_ID            = "#61DAC1";
+const QString Theme::COLOR_TREE_EDGE          = "#6B7280";
+const QString Theme::COLOR_TREE_SIBLING_EDGE  = "#9FCAFF";
+
 QString Theme::getApplicationStyleSheet() {
     return QString(R"(
         QWidget {
@@ -260,6 +267,39 @@ QString Theme::getApplicationStyleSheet() {
             background: transparent;
             color: %2;
             padding: 2px 6px;
+        }
+
+        /* Scanner / Parser tabs */
+        QTabWidget::pane {
+            border: none;
+            border-top: 1px solid %4;
+        }
+        QTabBar {
+            background-color: %7;
+        }
+        QTabBar::tab {
+            background-color: %7;
+            color: %11;
+            padding: 7px 22px;
+            border: none;
+            border-bottom: 2px solid transparent;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        QTabBar::tab:hover {
+            color: %2;
+            background-color: %8;
+        }
+        QTabBar::tab:selected {
+            color: #FFFFFF;
+            background-color: %1;
+            border-bottom: 2px solid %6;
+        }
+
+        /* Syntax tree canvas */
+        QGraphicsView {
+            border: none;
+            background-color: %1;
         }
 
         /* Tooltip */

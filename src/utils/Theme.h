@@ -34,6 +34,14 @@ public:
     static const QString COLOR_TOKEN_DELIMITER;
     static const QString COLOR_TOKEN_ERROR;
 
+    // Syntax Tree Colors (Parser tab)
+    static const QString COLOR_NODE_STMT;          // statement rectangles
+    static const QString COLOR_NODE_OP;            // op ovals
+    static const QString COLOR_NODE_CONST;         // const ovals
+    static const QString COLOR_NODE_ID;            // id ovals
+    static const QString COLOR_TREE_EDGE;          // parent -> child lines
+    static const QString COLOR_TREE_SIBLING_EDGE;  // statement -> next statement lines
+
     /**
      * @brief Generates the comprehensive application dark theme stylesheet.
      */
