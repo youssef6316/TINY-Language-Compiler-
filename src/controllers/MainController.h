@@ -1,13 +1,29 @@
 #pragma once
 
 #include <QString>
+#include <memory>
 #include <vector>
 #include "Token.h"
 #include "Scanner.h"
+#include "SyntaxTree.h"
 
 /**
- * @brief Controller in the MVC pattern that coordinates between the Scanner model
- * and the MainWindow view. Manages file I/O, scan execution, and performance metrics.
+ * @brief Everything the Parser view needs after one parse run.
+ */
+struct ParseOutcome {
+    bool accepted{false};
+    std::unique_ptr<TreeNode> root;   // set only when accepted
+    int tokenCount{0};
+    int statementCount{0};
+    QString errorMessage;             // first reader/syntax error (empty when accepted)
+    int errorLine{-1};                // token-list line of that error (-1 if none)
+    int extraErrorCount{0};           // further bad lines found by the reader
+};
+
+/**
+ * @brief Controller in the MVC pattern that coordinates between the models
+ * (Scanner, TokenListReader, Parser) and the views (MainWindow, ParserPage).
+ * Manages file I/O, scan/parse execution, and performance metrics.
  */
 class MainController {
 public:
@@ -32,5 +48,17 @@ public:
                     std::vector<Token> &outTokens,
                     int &outErrorCount,
                     double &outElapsedMs);
+
+    /**
+     * @brief Reads a "tokenvalue , tokentype" list and parses it with the
+     * recursive-descent parser. Reader errors and syntax errors both make the
+     * outcome "not accepted" with a message and a token-list line.
+     */
+    void parseTokenList(const QString &tokenListText, ParseOutcome &outcome, double &outElapsedMs);
+
+    /**
+     * @brief Writes the syntax tree as indented text (Louden printTree style).
+     */
+    bool exportSyntaxTree(const QString &filePath, const TreeNode *root, QString &outError);
 };
 
