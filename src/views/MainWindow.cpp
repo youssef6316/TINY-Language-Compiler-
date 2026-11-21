@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "ParserPage.h"
 #include "Theme.h"
 #include <QApplication>
 #include <QMenuBar>
@@ -14,7 +15,7 @@
 #include <QDir>
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
-    setWindowTitle("TINY Language Lexical Analyzer Studio");
+    setWindowTitle("TINY Compiler Studio — Scanner & Parser");
     resize(1280, 800);
 
     setupUi();
@@ -36,8 +37,12 @@ void MainWindow::setupUi() {
     rootLayout->setContentsMargins(0, 0, 0, 0);
     rootLayout->setSpacing(0);
 
+    // Two tabs: the Scanner (part 1) and the Parser (part 2)
+    m_tabs = new QTabWidget(centralWidget);
+    m_tabs->setDocumentMode(true);
+
     // Splitter for vertically split window in halves (left and right) with dynamic resizing
-    m_mainSplitter = new QSplitter(Qt::Horizontal, centralWidget);
+    m_mainSplitter = new QSplitter(Qt::Horizontal, m_tabs);
     m_mainSplitter->setHandleWidth(5);
 
     QWidget *leftPane = createLeftPane();
@@ -49,7 +54,18 @@ void MainWindow::setupUi() {
     // 50% / 50% initial split
     m_mainSplitter->setSizes({640, 640});
 
-    rootLayout->addWidget(m_mainSplitter);
+    m_parserPage = new ParserPage(&m_controller, m_tabs);
+    connect(m_parserPage, &ParserPage::statusMessage, this,
+            [this](const QString &msg) { m_statusLeftLabel->setText(msg); });
+    connect(m_parserPage, &ParserPage::metricsChanged, this, &MainWindow::onParserMetricsChanged);
+
+    m_tabs->addTab(m_mainSplitter, "  Scanner  ");
+    m_tabs->addTab(m_parserPage, "  Parser  ");
+    m_tabs->setTabToolTip(0, "Part 1: lexical analysis of TINY source code");
+    m_tabs->setTabToolTip(1, "Part 2: recursive-descent parsing of a token list into a syntax tree");
+    connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::onTabChanged);
+
+    rootLayout->addWidget(m_tabs);
     setCentralWidget(centralWidget);
 }
 
@@ -60,6 +76,7 @@ void MainWindow::setupMenuBar() {
     QMenu *fileMenu = menu->addMenu("&File");
     fileMenu->addAction("Open File...", QKeySequence::Open, this, &MainWindow::onOpenFile);
     fileMenu->addAction("Export Tokens...", QKeySequence::Save, this, &MainWindow::onExportTokens);
+
     fileMenu->addSeparator();
     fileMenu->addAction("Clear All", QKeySequence("Ctrl+L"), this, &MainWindow::onClearAll);
     fileMenu->addSeparator();
@@ -67,13 +84,14 @@ void MainWindow::setupMenuBar() {
 
     // Edit Menu
     QMenu *editMenu = menu->addMenu("&Edit");
-    editMenu->addAction("Undo", QKeySequence::Undo, m_editor, &QPlainTextEdit::undo);
-    editMenu->addAction("Redo", QKeySequence::Redo, m_editor, &QPlainTextEdit::redo);
+    // Each action targets the editor of the tab that is currently visible.
+    editMenu->addAction("Undo", QKeySequence::Undo, this, [this]() { activeEditor()->undo(); });
+    editMenu->addAction("Redo", QKeySequence::Redo, this, [this]() { activeEditor()->redo(); });
     editMenu->addSeparator();
-    editMenu->addAction("Cut", QKeySequence::Cut, m_editor, &QPlainTextEdit::cut);
-    editMenu->addAction("Copy", QKeySequence::Copy, m_editor, &QPlainTextEdit::copy);
-    editMenu->addAction("Paste", QKeySequence::Paste, m_editor, &QPlainTextEdit::paste);
-    editMenu->addAction("Select All", QKeySequence::SelectAll, m_editor, &QPlainTextEdit::selectAll);
+    editMenu->addAction("Cut", QKeySequence::Cut, this, [this]() { activeEditor()->cut(); });
+    editMenu->addAction("Copy", QKeySequence::Copy, this, [this]() { activeEditor()->copy(); });
+    editMenu->addAction("Paste", QKeySequence::Paste, this, [this]() { activeEditor()->paste(); });
+    editMenu->addAction("Select All", QKeySequence::SelectAll, this, [this]() { activeEditor()->selectAll(); });
 
     // Lexer Menu
     QMenu *lexerMenu = menu->addMenu("&Lexer");
@@ -81,9 +99,30 @@ void MainWindow::setupMenuBar() {
     lexerMenu->addSeparator();
     lexerMenu->addAction("Clear Results", this, &MainWindow::onClearAll);
 
+    // Parser Menu
+    QMenu *parserMenu = menu->addMenu("&Parser");
+    parserMenu->addAction("Open Token List...", QKeySequence("Ctrl+Shift+O"), this, [this]() {
+        m_tabs->setCurrentWidget(m_parserPage);
+        m_parserPage->openTokenList();
+    });
+    parserMenu->addAction("Parse Token List", QKeySequence("F6"), this, &MainWindow::onParseRequested);
+    parserMenu->addAction("Send Scanned Tokens to Parser", QKeySequence("Ctrl+F6"), this, &MainWindow::onSendToParser);
+    parserMenu->addSeparator();
+    parserMenu->addAction("Export Syntax Tree...", this, [this]() {
+        m_tabs->setCurrentWidget(m_parserPage);
+        m_parserPage->exportTree();
+    });
+    parserMenu->addAction("Save Tree as Image...", this, [this]() {
+        m_tabs->setCurrentWidget(m_parserPage);
+        m_parserPage->saveTreeImage();
+    });
+    parserMenu->addSeparator();
+    parserMenu->addAction("Clear Parser", this, [this]() { m_parserPage->clearAll(); });
+
     // Help Menu
     QMenu *helpMenu = menu->addMenu("&Help");
-    helpMenu->addAction("TINY Language Grammar...", this, &MainWindow::onTokenGrammarHelp);
+    helpMenu->addAction("TINY Language Tokens...", this, &MainWindow::onTokenGrammarHelp);
+    helpMenu->addAction("TINY Parser Grammar (EBNF)...", this, &MainWindow::onParserGrammarHelp);
     helpMenu->addSeparator();
     helpMenu->addAction("About Studio...", this, &MainWindow::onAbout);
 }
@@ -95,7 +134,7 @@ void MainWindow::setupToolBar() {
 
     // 1. Open File Button
     auto *openBtn = new QPushButton("Open File", this);
-    openBtn->setToolTip("Open source code file (.tny, .txt) (Ctrl+O)");
+    openBtn->setToolTip("Scanner tab: open a source file (Ctrl+O). Parser tab: open a token list.");
     openBtn->setCursor(Qt::PointingHandCursor);
     connect(openBtn, &QPushButton::clicked, this, &MainWindow::onOpenFile);
     toolbar->addWidget(openBtn);
@@ -108,10 +147,17 @@ void MainWindow::setupToolBar() {
     connect(scanBtn, &QPushButton::clicked, this, &MainWindow::onScanCode);
     toolbar->addWidget(scanBtn);
 
+    // 2b. Send to Parser: scan, hand the token list to the Parser tab and parse it
+    auto *sendBtn = new QPushButton("Send to Parser  ▶", this);
+    sendBtn->setToolTip("Scan the code, send the tokens to the Parser tab and parse them (Ctrl+F6)");
+    sendBtn->setCursor(Qt::PointingHandCursor);
+    connect(sendBtn, &QPushButton::clicked, this, &MainWindow::onSendToParser);
+    toolbar->addWidget(sendBtn);
+
     // 3. Clear Button (Highlighted with Alerting Red Color)
     auto *clearBtn = new QPushButton("Clear", this);
     clearBtn->setObjectName("clearActionBtn");
-    clearBtn->setToolTip("Clear source code and token results (Ctrl+L)");
+    clearBtn->setToolTip("Clear the active tab (Ctrl+L)");
     clearBtn->setCursor(Qt::PointingHandCursor);
     connect(clearBtn, &QPushButton::clicked, this, &MainWindow::onClearAll);
     toolbar->addWidget(clearBtn);
@@ -276,7 +322,7 @@ QWidget* MainWindow::createRightPane() {
 void MainWindow::setupStatusBar() {
     QStatusBar *bar = statusBar();
 
-    m_statusLeftLabel = new QLabel("Status: Ready  |  TINY Lexer v1.0.0  |  UTF-8", this);
+    m_statusLeftLabel = new QLabel("Status: Ready  |  TINY Compiler Studio v2.0.0  |  UTF-8", this);
     bar->addWidget(m_statusLeftLabel, 1);
 
     m_statusCursorLabel = new QLabel("Ln 1, Col 1", this);
@@ -292,6 +338,11 @@ void MainWindow::setupStatusBar() {
 }
 
 void MainWindow::onOpenFile() {
+    if (isParserTabActive()) {
+        m_parserPage->openTokenList();
+        return;
+    }
+
     QString fileName = QFileDialog::getOpenFileName(
         this,
         "Open TINY Source File",
@@ -325,6 +376,7 @@ void MainWindow::onOpenFile() {
 }
 
 void MainWindow::onScanCode() {
+    m_tabs->setCurrentIndex(0);
     QString source = m_editor->toPlainText();
     m_editor->clearErrorHighlight();
 
@@ -348,6 +400,11 @@ void MainWindow::onScanCode() {
 }
 
 void MainWindow::onClearAll() {
+    if (isParserTabActive()) {
+        m_parserPage->clearAll();
+        return;
+    }
+
     m_editor->clear();
     m_currentTokens.clear();
     m_errorTokenIndices.clear();
@@ -562,7 +619,7 @@ void MainWindow::updateStatusBarMetrics(double elapsedMs) {
 
     if (elapsedMs > 0.0) {
         m_statusLeftLabel->setText(
-            QString("Status: Scan Completed Successfully (%1 ms)  |  TINY Lexer v1.0.0  |  Ready")
+            QString("Status: Scan Completed Successfully (%1 ms)  |  TINY Compiler Studio v2.0.0  |  Ready")
             .arg(elapsedMs, 0, 'f', 2)
         );
     }
@@ -571,15 +628,18 @@ void MainWindow::updateStatusBarMetrics(double elapsedMs) {
 void MainWindow::onAbout() {
     QMessageBox::about(
         this,
-        "About TINY Language Lexical Analyzer Studio",
-        "<h3>TINY Language Lexical Analyzer Studio</h3>"
-        "<p><b>Version:</b> 1.0.0</p>"
+        "About TINY Compiler Studio",
+        "<h3>TINY Compiler Studio</h3>"
+        "<p><b>Version:</b> 2.0.0</p>"
         "<p><b>Architecture:</b> Model-View-Controller (MVC) in Modern C++ and Qt Widgets.</p>"
-        "<p><b>Compiler Front-End:</b> Deterministic Finite State Machine (DFA) based on Louden's TINY language specification.</p>"
+        "<p><b>Scanner:</b> Deterministic Finite State Machine (DFA) based on Louden's TINY language specification.</p>"
+        "<p><b>Parser:</b> Recursive-descent parser over the TINY grammar in EBNF form, "
+        "building Louden-style syntax trees.</p>"
         "<p><b>Supported Inputs:</b></p>"
         "<ul>"
-        "<li>Source file loading via native <code>QFileDialog</code> (.tny, .txt)</li>"
-        "<li>Direct code authoring or copy-pasting in the left editor pane</li>"
+        "<li>Scanner: source files (.tny, .txt) or code typed in the editor</li>"
+        "<li>Parser: token lists (<code>tokenvalue , tokentype</code>) typed, loaded from a file, "
+        "or sent from the Scanner tab</li>"
         "</ul>"
     );
 }
@@ -599,5 +659,109 @@ void MainWindow::onTokenGrammarHelp() {
         "<b>Identifiers:</b> Sequence of letters and alphanumerics (e.g., x, abc, count)<br>"
         "<b>Numbers:</b> One or more digits (e.g., 0, 12, 289)<br>"
         "<b>Comments:</b> Enclosed in curly braces { comment } or C-style //"
+    );
+}
+
+// -----------------------------------------------------------------------------
+//  Parser tab integration
+// -----------------------------------------------------------------------------
+
+bool MainWindow::isParserTabActive() const {
+    return m_tabs && m_tabs->currentWidget() == m_parserPage;
+}
+
+CodeEditor *MainWindow::activeEditor() const {
+    return isParserTabActive() ? m_parserPage->editor() : m_editor;
+}
+
+void MainWindow::onSendToParser() {
+    if (m_editor->toPlainText().trimmed().isEmpty()) {
+        QMessageBox::information(this, "Send to Parser",
+            "The Scanner editor is empty.\n\nWrite or open TINY source code in the Scanner tab first.");
+        return;
+    }
+
+    // Always rescan so the token list matches the current editor text.
+    onScanCode();
+
+    if (m_currentTokens.empty()) {
+        QMessageBox::information(this, "Send to Parser",
+                                 "The source contains no tokens (only comments or whitespace).");
+        return;
+    }
+
+    if (!m_errorTokenIndices.empty()) {
+        const auto answer = QMessageBox::warning(
+            this, "Send to Parser",
+            QString("The source has %1 lexical error(s). Tokens of type UNKNOWN cannot be parsed, "
+                    "so the parser will reject the input.\n\nSend the tokens anyway?")
+                .arg(m_errorTokenIndices.size()),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        if (answer != QMessageBox::Yes) return;
+    }
+
+    QStringList lines;
+    lines.reserve(static_cast<int>(m_currentTokens.size()));
+    for (const auto &token : m_currentTokens) {
+        lines << QString::fromStdString(token.toExportString());
+    }
+
+    QString source = "untitled.tny";
+    if (!m_currentFilePath.isEmpty()) source = QFileInfo(m_currentFilePath).fileName();
+
+    m_parserPage->setTokenListText(lines.join("\n") + "\n",
+                                   QString("Tokens from Scanner  •  %1").arg(source));
+    m_tabs->setCurrentWidget(m_parserPage);
+    m_parserPage->parse();
+}
+
+void MainWindow::onParseRequested() {
+    m_tabs->setCurrentWidget(m_parserPage);
+    m_parserPage->parse();
+}
+
+void MainWindow::onParserMetricsChanged(int tokens, int statements, bool hasError) {
+    m_parserTokens = tokens;
+    m_parserStatements = statements;
+    m_parserHasError = hasError;
+    if (isParserTabActive()) onTabChanged(m_tabs->currentIndex());
+}
+
+void MainWindow::onTabChanged(int /*index*/) {
+    if (isParserTabActive()) {
+        m_statusTokensLabel->setText(QString("Tokens: %1").arg(m_parserTokens));
+        m_statusErrorsLabel->setText(m_parserHasError
+            ? QString("Not accepted")
+            : QString("Statements: %1").arg(m_parserStatements));
+    } else {
+        m_statusTokensLabel->setText(QString("Tokens: %1").arg(m_currentTokens.size()));
+        m_statusErrorsLabel->setText(QString("Errors: %1").arg(m_errorTokenIndices.size()));
+    }
+}
+
+void MainWindow::onParserGrammarHelp() {
+    QMessageBox::information(
+        this,
+        "TINY Parser Grammar (EBNF)",
+        "<b>TINY grammar in EBNF, as implemented by the recursive-descent parser</b><br>"
+        "<span style='color:#8A919D'>{ } = repeat zero or more times, [ ] = optional</span><br><br>"
+        "<code>"
+        "program &rarr; stmt-sequence<br>"
+        "stmt-sequence &rarr; statement { <b>;</b> statement }<br>"
+        "statement &rarr; if-stmt | repeat-stmt | assign-stmt | read-stmt | write-stmt<br>"
+        "if-stmt &rarr; <b>if</b> exp <b>then</b> stmt-sequence [ <b>else</b> stmt-sequence ] <b>end</b><br>"
+        "repeat-stmt &rarr; <b>repeat</b> stmt-sequence <b>until</b> exp<br>"
+        "assign-stmt &rarr; <b>identifier :=</b> exp<br>"
+        "read-stmt &rarr; <b>read identifier</b><br>"
+        "write-stmt &rarr; <b>write</b> exp<br>"
+        "exp &rarr; simple-exp [ (<b>&lt;</b> | <b>=</b>) simple-exp ]<br>"
+        "simple-exp &rarr; term { (<b>+</b> | <b>-</b>) term }<br>"
+        "term &rarr; factor { (<b>*</b> | <b>/</b>) factor }<br>"
+        "factor &rarr; <b>(</b> exp <b>)</b> | <b>number</b> | <b>identifier</b>"
+        "</code><br><br>"
+        "<b>Input format:</b> one token per line, <code>tokenvalue , tokentype</code><br>"
+        "e.g. <code>x , IDENTIFIER</code> &nbsp; <code>:= , ASSIGN</code> &nbsp; <code>4 , NUMBER</code><br><br>"
+        "<b>Note:</b> <code>;</code> separates statements, so there is no <code>;</code> "
+        "before <code>end</code>, <code>until</code>, <code>else</code> or at the end of the program."
     );
 }
