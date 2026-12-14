@@ -19,31 +19,31 @@
 
 namespace {
 
-// Geometry (scene units = pixels at 100% zoom)
-constexpr double kNodeHeight   = 46.0;
-constexpr double kRowGap       = 54.0;   // vertical space between rows
-constexpr double kSiblingGap   = 34.0;   // horizontal gap between statements in a sequence
-constexpr double kChildGap     = 22.0;   // horizontal gap between child subtrees
-constexpr double kMinNodeWidth = 70.0;
+// Geometry on strict 4px grid (scene units = pixels at 100% zoom)
+constexpr double kNodeHeight   = 44.0;
+constexpr double kRowGap       = 52.0;   // vertical space between rows
+constexpr double kSiblingGap   = 32.0;   // horizontal gap between statements in a sequence
+constexpr double kChildGap     = 24.0;   // horizontal gap between child subtrees
+constexpr double kMinNodeWidth = 72.0;
 constexpr double kPaddingX     = 16.0;
 constexpr double kMaxScale     = 4.0;
 constexpr double kMinScale     = 0.05;
-constexpr double kMaxFitScale  = 1.25;   // never blow small trees up beyond this
+constexpr double kMaxFitScale  = 1.25;
 
 constexpr int kLineRole = 0;             // QGraphicsItem::data() key holding the token line
 
 QFont titleFont() {
     QFont f("Inter");
     f.setStyleHint(QFont::SansSerif);
-    f.setPixelSize(13);
-    f.setBold(true);
+    f.setPixelSize(12);
+    f.setWeight(QFont::Medium);
     return f;
 }
 
 QFont attrFont() {
     QFont f("JetBrains Mono");
     f.setStyleHint(QFont::Monospace);
-    f.setPixelSize(12);
+    f.setPixelSize(11);
     return f;
 }
 
@@ -78,7 +78,7 @@ SyntaxTreeView::SyntaxTreeView(QWidget *parent) : QGraphicsView(parent) {
     setResizeAnchor(QGraphicsView::AnchorViewCenter);
     setBackgroundBrush(QColor(Theme::COLOR_BACKGROUND));
     setFrameShape(QFrame::NoFrame);
-    showMessage("No syntax tree yet.\nLoad or paste a token list, then press Parse (F6).");
+    showMessage("No syntax tree yet.\nLoad or paste a token list, then press Parse.");
 }
 
 // -----------------------------------------------------------------------------
@@ -123,7 +123,7 @@ bool SyntaxTreeView::saveImage(const QString &filePath, QString &outError) const
     }
     const QRectF source = m_scene->itemsBoundingRect().adjusted(-30, -30, 30, 30);
 
-    // Render at 2x for crisp output, but stay within sane image dimensions.
+    // Render at 2x for crisp output
     double scale = 2.0;
     const double maxSide = 16000.0;
     scale = std::min(scale, maxSide / std::max(source.width(), source.height()));
@@ -141,7 +141,7 @@ bool SyntaxTreeView::saveImage(const QString &filePath, QString &outError) const
         m_scene->render(&painter, QRectF(QPointF(0, 0), QSizeF(size)), source);
     }
     if (!image.save(filePath)) {
-        outError = "Could not write the image file (check the folder and file extension).";
+        outError = "Could not write the image file (check folder and file extension).";
         return false;
     }
     return true;
@@ -188,7 +188,7 @@ void SyntaxTreeView::resizeEvent(QResizeEvent *event) {
 }
 
 // -----------------------------------------------------------------------------
-//  Click-to-locate (a click is a press + release without dragging)
+//  Click-to-locate
 // -----------------------------------------------------------------------------
 
 void SyntaxTreeView::mousePressEvent(QMouseEvent *event) {
@@ -200,7 +200,7 @@ void SyntaxTreeView::mouseReleaseEvent(QMouseEvent *event) {
     QGraphicsView::mouseReleaseEvent(event);
     if (event->button() != Qt::LeftButton) return;
     const QPoint pos = eventPos(event);
-    if ((pos - m_pressPos).manhattanLength() > 4) return;   // it was a drag
+    if ((pos - m_pressPos).manhattanLength() > 4) return;
 
     for (QGraphicsItem *item = itemAt(pos); item; item = item->parentItem()) {
         const QVariant line = item->data(kLineRole);
@@ -213,16 +213,6 @@ void SyntaxTreeView::mouseReleaseEvent(QMouseEvent *event) {
 
 // -----------------------------------------------------------------------------
 //  Layout
-//
-//  layoutChain() places a whole sibling chain (a statement sequence, or a single
-//  expression) starting at x on row `depth`, and returns the right edge of
-//  everything it placed. For each node of the chain:
-//    1. its children's chains are laid out side by side on the next row;
-//    2. the node is centred above the FIRST node of each child chain (as in
-//       Fig. 3.9, where `if` sits above its test and the start of its then-part);
-//    3. if the node is wider than that allows, the children are pushed right;
-//    4. the next sibling starts to the right of this node's entire subtree.
-//  Because every subtree owns its own horizontal band, nothing can overlap.
 // -----------------------------------------------------------------------------
 
 QSizeF SyntaxTreeView::nodeSize(const TreeNode *node) const {
@@ -247,7 +237,7 @@ double SyntaxTreeView::layoutChain(const TreeNode *node, double x, int depth, Re
         const QSizeF size = nodeSize(n);
         const double bandStart = cursor;
 
-        // 1. Children chains side by side on the next row.
+        // 1. Children chains side by side on next row.
         double childX = bandStart;
         double childrenRight = bandStart;
         double firstHeadCenter = 0.0, lastHeadCenter = 0.0;
@@ -263,11 +253,11 @@ double SyntaxTreeView::layoutChain(const TreeNode *node, double x, int depth, Re
             anyChild = true;
         }
 
-        // 2. Centre over the heads of the child chains.
+        // 2. Centre over the heads of child chains.
         double left = anyChild ? (firstHeadCenter + lastHeadCenter) / 2.0 - size.width() / 2.0
                                : bandStart;
 
-        // 3. Never start left of our band: push the children right instead.
+        // 3. Never start left of our band: push children right instead.
         if (left < bandStart) {
             const double dx = bandStart - left;
             for (const auto &child : n->children) {
@@ -300,14 +290,14 @@ void SyntaxTreeView::shiftChain(const TreeNode *node, double dx, RectMap &rects)
 // -----------------------------------------------------------------------------
 
 void SyntaxTreeView::drawChain(const TreeNode *node, const RectMap &rects) {
-    const QPen childPen(QColor(Theme::COLOR_TREE_EDGE), 1.6);
-    const QPen siblingPen(QColor(Theme::COLOR_TREE_SIBLING_EDGE), 1.6);
+    const QPen childPen(QColor(Theme::COLOR_TREE_EDGE), 1.5);
+    const QPen siblingPen(QColor(Theme::COLOR_TREE_SIBLING_EDGE), 1.5);
 
     for (const TreeNode *n = node; n; n = n->sibling.get()) {
         const QRectF rect = rects.value(n);
         drawNode(n, rect);
 
-        // Parent -> child edges (to the first node of every child chain).
+        // Parent -> child edges
         for (const auto &child : n->children) {
             if (!child) continue;
             const QRectF c = rects.value(child.get());
@@ -317,7 +307,7 @@ void SyntaxTreeView::drawChain(const TreeNode *node, const RectMap &rects) {
             drawChain(child.get(), rects);
         }
 
-        // Horizontal sibling link to the next statement of the sequence.
+        // Horizontal sibling link
         if (n->sibling) {
             const QRectF s = rects.value(n->sibling.get());
             auto *link = m_scene->addLine(QLineF(QPointF(rect.right(), rect.center().y()),
@@ -330,13 +320,13 @@ void SyntaxTreeView::drawChain(const TreeNode *node, const RectMap &rects) {
 QGraphicsItem *SyntaxTreeView::drawNode(const TreeNode *node, const QRectF &rect) {
     const QColor accent = accentFor(node);
     QColor fill = accent;
-    fill.setAlpha(34);
-    QPen border(accent, 1.6);
+    fill.setAlpha(26); // Subtle 10% tint
+    QPen border(accent, 1.5);
 
     QAbstractGraphicsShapeItem *shape = nullptr;
     if (node->isStatement()) {
         QPainterPath path;
-        path.addRoundedRect(rect, 5, 5);
+        path.addRoundedRect(rect, 6, 6);
         shape = m_scene->addPath(path, border, QBrush(QColor(Theme::COLOR_SURFACE_LOW)));
     } else {
         shape = m_scene->addEllipse(rect, border, QBrush(QColor(Theme::COLOR_SURFACE_LOW)));
@@ -344,11 +334,11 @@ QGraphicsItem *SyntaxTreeView::drawNode(const TreeNode *node, const QRectF &rect
     shape->setZValue(1);
     shape->setData(kLineRole, node->line);
 
-    // Tinted overlay on top of the opaque base so lines never show through.
+    // Tinted overlay on top of opaque base so lines never show through
     QAbstractGraphicsShapeItem *tint = nullptr;
     if (node->isStatement()) {
         QPainterPath path;
-        path.addRoundedRect(rect, 5, 5);
+        path.addRoundedRect(rect, 6, 6);
         tint = new QGraphicsPathItem(path, shape);
     } else {
         tint = new QGraphicsEllipseItem(rect, shape);
@@ -378,7 +368,7 @@ QGraphicsItem *SyntaxTreeView::drawNode(const TreeNode *node, const QRectF &rect
     }
 
     QString kind = node->isStatement() ? "Statement" : "Expression";
-    shape->setToolTip(QString("<b>%1</b> %2<br>%3 node · token-list line %4<br><i>Click to show it in the input</i>")
+    shape->setToolTip(QString("<b>%1</b> %2<br>%3 node · token-list line %4<br><i>Click to locate in token list</i>")
                           .arg(title.toHtmlEscaped(), attr.toHtmlEscaped(), kind)
                           .arg(node->line));
     shape->setCursor(Qt::PointingHandCursor);

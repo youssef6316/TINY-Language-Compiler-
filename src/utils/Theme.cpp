@@ -1,33 +1,38 @@
 #include "Theme.h"
 
-const QString Theme::COLOR_BACKGROUND         = "#131313";
-const QString Theme::COLOR_SURFACE_LOW        = "#1B1B1C";
-const QString Theme::COLOR_SURFACE_CONTAINER  = "#202020";
-const QString Theme::COLOR_SURFACE_HIGH       = "#2A2A2A";
-const QString Theme::COLOR_SURFACE_HIGHEST    = "#353535";
-const QString Theme::COLOR_BORDER             = "#333333";
-const QString Theme::COLOR_PRIMARY            = "#007ACC";
-const QString Theme::COLOR_PRIMARY_HOVER      = "#0062A3";
-const QString Theme::COLOR_PRIMARY_ACTIVE     = "#005085";
-const QString Theme::COLOR_TEXT               = "#E5E2E1";
-const QString Theme::COLOR_TEXT_MUTED         = "#8A919D";
-const QString Theme::COLOR_ERROR              = "#FFB4AB";
-const QString Theme::COLOR_ERROR_CONTAINER    = "#93000A";
-const QString Theme::COLOR_SUCCESS            = "#61DAC1";
+// Core Palette Colors - Disciplined 6-step graphite ramp
+const QString Theme::COLOR_BACKGROUND         = "#121316";
+const QString Theme::COLOR_SURFACE_LOW        = "#17181C";
+const QString Theme::COLOR_SURFACE_CONTAINER  = "#1D1F24";
+const QString Theme::COLOR_SURFACE_HIGH       = "#24262E";
+const QString Theme::COLOR_SURFACE_HIGHEST    = "#2E313B";
+const QString Theme::COLOR_BORDER             = "#282B33";
+const QString Theme::COLOR_BORDER_SUBTLE      = "#1F2128";
+const QString Theme::COLOR_PRIMARY            = "#2563EB";
+const QString Theme::COLOR_PRIMARY_HOVER      = "#1D4ED8";
+const QString Theme::COLOR_PRIMARY_ACTIVE     = "#1E40AF";
+const QString Theme::COLOR_TEXT               = "#F1F2F6";
+const QString Theme::COLOR_TEXT_SECONDARY     = "#9FA4B2";
+const QString Theme::COLOR_TEXT_MUTED         = "#646977";
+const QString Theme::COLOR_ERROR              = "#F87171";
+const QString Theme::COLOR_ERROR_CONTAINER    = "#241517";
+const QString Theme::COLOR_SUCCESS            = "#34D399";
 
-const QString Theme::COLOR_TOKEN_KEYWORD      = "#9FCAFF";
-const QString Theme::COLOR_TOKEN_IDENTIFIER   = "#61DAC1";
-const QString Theme::COLOR_TOKEN_NUMBER       = "#F6BB84";
-const QString Theme::COLOR_TOKEN_OPERATOR     = "#F6BB84";
-const QString Theme::COLOR_TOKEN_DELIMITER    = "#C0C7D3";
-const QString Theme::COLOR_TOKEN_ERROR        = "#FFB4AB";
+// Token Category Colors
+const QString Theme::COLOR_TOKEN_KEYWORD      = "#60A5FA";
+const QString Theme::COLOR_TOKEN_IDENTIFIER   = "#34D399";
+const QString Theme::COLOR_TOKEN_NUMBER       = "#FBBF24";
+const QString Theme::COLOR_TOKEN_OPERATOR     = "#F472B6";
+const QString Theme::COLOR_TOKEN_DELIMITER    = "#94A3B8";
+const QString Theme::COLOR_TOKEN_ERROR        = "#F87171";
 
-const QString Theme::COLOR_NODE_STMT          = "#9FCAFF";
-const QString Theme::COLOR_NODE_OP            = "#F6BB84";
-const QString Theme::COLOR_NODE_CONST         = "#D7A6FF";
-const QString Theme::COLOR_NODE_ID            = "#61DAC1";
-const QString Theme::COLOR_TREE_EDGE          = "#6B7280";
-const QString Theme::COLOR_TREE_SIBLING_EDGE  = "#9FCAFF";
+// Syntax Tree Colors
+const QString Theme::COLOR_NODE_STMT          = "#60A5FA";
+const QString Theme::COLOR_NODE_OP            = "#FBBF24";
+const QString Theme::COLOR_NODE_CONST         = "#C084FC";
+const QString Theme::COLOR_NODE_ID            = "#34D399";
+const QString Theme::COLOR_TREE_EDGE          = "#474C59";
+const QString Theme::COLOR_TREE_SIBLING_EDGE  = "#3B82F6";
 
 QString Theme::getApplicationStyleSheet() {
     return QString(R"(
@@ -45,8 +50,8 @@ QString Theme::getApplicationStyleSheet() {
         /* Menu Bar */
         QMenuBar {
             background-color: %3;
-            color: %2;
-            border-bottom: 1px solid %4;
+            color: %4;
+            border-bottom: 1px solid %5;
             padding: 3px 8px;
             font-size: 12px;
             font-weight: 500;
@@ -58,119 +63,119 @@ QString Theme::getApplicationStyleSheet() {
             margin-right: 2px;
         }
         QMenuBar::item:selected {
-            background-color: %5;
+            background-color: %6;
             color: #FFFFFF;
         }
 
         QMenu {
-            background-color: %3;
+            background-color: %7;
             color: %2;
-            border: 1px solid %4;
+            border: 1px solid %5;
             border-radius: 6px;
-            padding: 5px;
+            padding: 4px;
         }
         QMenu::item {
-            padding: 6px 26px 6px 18px;
+            padding: 6px 24px 6px 16px;
             border-radius: 4px;
         }
         QMenu::item:selected {
-            background-color: %6;
+            background-color: %8;
             color: #FFFFFF;
         }
         QMenu::separator {
             height: 1px;
-            background: %4;
+            background: %5;
             margin: 4px 6px;
         }
 
         /* Toolbar */
         QToolBar {
-            background-color: %7;
-            border-bottom: 1px solid %4;
-            padding: 6px 14px;
-            spacing: 10px;
+            background-color: %3;
+            border-bottom: 1px solid %5;
+            padding: 6px 16px;
+            spacing: 8px;
         }
 
         /* Standard Push Button */
         QPushButton {
-            background-color: %8;
-            color: %2;
-            border: 1px solid %4;
+            background-color: %6;
+            color: %4;
+            border: 1px solid #32353F;
             border-radius: 5px;
             padding: 5px 14px;
             font-weight: 500;
             font-size: 12px;
         }
         QPushButton:hover {
-            background-color: %5;
-            border-color: #4E4E52;
+            background-color: %9;
+            border-color: #3E424E;
             color: #FFFFFF;
         }
         QPushButton:pressed {
-            background-color: #171717;
+            background-color: %7;
         }
 
-        /* Primary Hero Button: Scan Code */
+        /* Primary Hero Action Button */
         QPushButton#primaryActionBtn {
-            background-color: %6;
+            background-color: %8;
             color: #FFFFFF;
-            border: 1px solid %6;
+            border: 1px solid #1D4ED8;
             border-radius: 5px;
             padding: 5px 16px;
             font-weight: 600;
             font-size: 12px;
         }
         QPushButton#primaryActionBtn:hover {
-            background-color: %9;
-            border-color: %9;
+            background-color: %10;
+            border-color: %11;
         }
         QPushButton#primaryActionBtn:pressed {
-            background-color: %10;
+            background-color: %11;
         }
 
-        /* Alerting Red Button: Clear */
+        /* Destructive / Clear Button */
         QPushButton#clearActionBtn {
-            background-color: #381518;
-            color: #FFA4A8;
-            border: 1px solid #78262C;
+            background-color: #23191B;
+            color: #E08585;
+            border: 1px solid #3D2124;
             border-radius: 5px;
             padding: 5px 14px;
-            font-weight: 600;
+            font-weight: 500;
             font-size: 12px;
         }
         QPushButton#clearActionBtn:hover {
-            background-color: #551D22;
-            border-color: #A3333C;
+            background-color: #7F1D1D;
+            border-color: #991B1B;
             color: #FFFFFF;
+            font-weight: 600;
         }
         QPushButton#clearActionBtn:pressed {
-            background-color: #270C0E;
-            border-color: #78262C;
+            background-color: #5B1414;
         }
 
-        /* Right-Corner Export Tokens Button */
+        /* Quiet Toolbar Action Button (e.g., Export Tokens) */
         QPushButton#exportActionBtn {
-            background-color: #1E293B;
-            color: #93C5FD;
-            border: 1px solid #3B82F6;
+            background-color: %6;
+            color: %4;
+            border: 1px solid #32353F;
             border-radius: 5px;
-            padding: 5px 16px;
-            font-weight: 600;
+            padding: 5px 14px;
+            font-weight: 500;
             font-size: 12px;
         }
         QPushButton#exportActionBtn:hover {
-            background-color: #2563EB;
-            border-color: #60A5FA;
+            background-color: %9;
+            border-color: #3E424E;
             color: #FFFFFF;
         }
         QPushButton#exportActionBtn:pressed {
-            background-color: #1D4ED8;
+            background-color: %7;
         }
 
         /* Search Filter Input */
         QLineEdit {
-            background-color: %8;
-            border: 1px solid %4;
+            background-color: %7;
+            border: 1px solid %5;
             border-radius: 5px;
             padding: 4px 10px;
             color: %2;
@@ -178,76 +183,75 @@ QString Theme::getApplicationStyleSheet() {
             font-size: 12px;
         }
         QLineEdit:focus {
-            border: 1px solid %6;
-            background-color: %7;
+            border: 1px solid %8;
+            background-color: %3;
         }
 
         /* Splitter */
         QSplitter::handle {
-            background-color: %4;
+            background-color: %5;
         }
         QSplitter::handle:hover {
-            background-color: %6;
+            background-color: %8;
         }
 
         /* Table Widget */
         QTableWidget {
             background-color: %1;
-            alternate-background-color: #171718;
+            alternate-background-color: %3;
             border: none;
-            gridline-color: #242426;
+            gridline-color: %12;
             color: %2;
-            selection-background-color: #094771;
+            selection-background-color: #1E3A5F;
             selection-color: #FFFFFF;
             font-family: "JetBrains Mono", "Consolas", monospace;
             font-size: 12px;
         }
         QTableWidget::item {
-            padding: 4px 8px;
+            padding: 4px 10px;
         }
 
         QHeaderView::section {
-            background-color: %3;
-            color: %11;
-            padding: 6px 10px;
+            background-color: %7;
+            color: %4;
+            padding: 6px 12px;
             border: none;
-            border-right: 1px solid %4;
-            border-bottom: 1px solid %4;
+            border-right: 1px solid %5;
+            border-bottom: 1px solid %5;
             font-size: 11px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
+            font-weight: 500;
+            text-transform: none;
         }
 
         /* Scrollbars */
         QScrollBar:vertical {
             background: %1;
-            width: 10px;
+            width: 8px;
             margin: 0px;
         }
         QScrollBar::handle:vertical {
-            background: %8;
+            background: %6;
             min-height: 24px;
             border-radius: 4px;
         }
         QScrollBar::handle:vertical:hover {
-            background: %5;
+            background: %9;
         }
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
             height: 0px;
         }
         QScrollBar:horizontal {
             background: %1;
-            height: 10px;
+            height: 8px;
             margin: 0px;
         }
         QScrollBar::handle:horizontal {
-            background: %8;
+            background: %6;
             min-width: 24px;
             border-radius: 4px;
         }
         QScrollBar::handle:horizontal:hover {
-            background: %5;
+            background: %9;
         }
         QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
             width: 0px;
@@ -255,45 +259,46 @@ QString Theme::getApplicationStyleSheet() {
 
         /* Status Bar */
         QStatusBar {
-            background-color: #171718;
-            color: %11;
-            border-top: 1px solid %4;
+            background-color: %3;
+            color: %13;
+            border-top: 1px solid %5;
             font-family: "JetBrains Mono", "Consolas", monospace;
             font-size: 11px;
-            font-weight: 500;
-            padding: 2px 6px;
+            font-weight: 400;
+            padding: 2px 12px;
         }
         QStatusBar QLabel {
             background: transparent;
-            color: %2;
+            color: %4;
             padding: 2px 6px;
         }
 
         /* Scanner / Parser tabs */
         QTabWidget::pane {
             border: none;
-            border-top: 1px solid %4;
+            border-top: 1px solid %5;
         }
         QTabBar {
-            background-color: %7;
+            background-color: %3;
         }
         QTabBar::tab {
-            background-color: %7;
-            color: %11;
-            padding: 7px 22px;
+            background-color: %3;
+            color: %4;
+            padding: 8px 22px;
             border: none;
             border-bottom: 2px solid transparent;
             font-size: 12px;
-            font-weight: 600;
+            font-weight: 500;
         }
         QTabBar::tab:hover {
             color: %2;
-            background-color: %8;
+            background-color: %7;
         }
         QTabBar::tab:selected {
             color: #FFFFFF;
             background-color: %1;
-            border-bottom: 2px solid %6;
+            border-bottom: 2px solid %8;
+            font-weight: 600;
         }
 
         /* Syntax tree canvas */
@@ -304,9 +309,9 @@ QString Theme::getApplicationStyleSheet() {
 
         /* Tooltip */
         QToolTip {
-            background-color: %3;
+            background-color: %7;
             color: %2;
-            border: 1px solid %4;
+            border: 1px solid %5;
             border-radius: 4px;
             padding: 5px 9px;
             font-size: 12px;
@@ -314,15 +319,17 @@ QString Theme::getApplicationStyleSheet() {
     )")
     .arg(COLOR_BACKGROUND)         // %1
     .arg(COLOR_TEXT)               // %2
-    .arg(COLOR_SURFACE_HIGH)       // %3
-    .arg(COLOR_BORDER)             // %4
-    .arg(COLOR_SURFACE_HIGHEST)    // %5
-    .arg(COLOR_PRIMARY)            // %6
-    .arg(COLOR_SURFACE_LOW)        // %7
-    .arg(COLOR_SURFACE_CONTAINER)  // %8
-    .arg(COLOR_PRIMARY_HOVER)      // %9
-    .arg(COLOR_PRIMARY_ACTIVE)     // %10
-    .arg(COLOR_TEXT_MUTED);        // %11
+    .arg(COLOR_SURFACE_LOW)        // %3
+    .arg(COLOR_TEXT_SECONDARY)     // %4
+    .arg(COLOR_BORDER)             // %5
+    .arg(COLOR_SURFACE_HIGH)       // %6
+    .arg(COLOR_SURFACE_CONTAINER)  // %7
+    .arg(COLOR_PRIMARY)            // %8
+    .arg(COLOR_SURFACE_HIGHEST)    // %9
+    .arg(COLOR_PRIMARY_HOVER)      // %10
+    .arg(COLOR_PRIMARY_ACTIVE)     // %11
+    .arg(COLOR_BORDER_SUBTLE)      // %12
+    .arg(COLOR_TEXT_MUTED);        // %13
 }
 
 QString Theme::getTokenBadgeHtml(TokenType type) {
@@ -340,21 +347,21 @@ QString Theme::getTokenBadgeHtml(TokenType type) {
         case TokenType::UNTIL:
         case TokenType::READ:
         case TokenType::WRITE:
-            bg = "rgba(0, 122, 204, 0.22)";
+            bg = "rgba(96, 165, 250, 0.12)";
             fg = COLOR_TOKEN_KEYWORD;
-            border = "rgba(159, 202, 255, 0.40)";
+            border = "rgba(96, 165, 250, 0.28)";
             break;
 
         case TokenType::IDENTIFIER:
-            bg = "rgba(0, 134, 114, 0.22)";
+            bg = "rgba(52, 211, 153, 0.12)";
             fg = COLOR_TOKEN_IDENTIFIER;
-            border = "rgba(97, 218, 193, 0.40)";
+            border = "rgba(52, 211, 153, 0.28)";
             break;
 
         case TokenType::NUMBER:
-            bg = "rgba(104, 64, 20, 0.28)";
+            bg = "rgba(251, 191, 36, 0.12)";
             fg = COLOR_TOKEN_NUMBER;
-            border = "rgba(246, 187, 132, 0.40)";
+            border = "rgba(251, 191, 36, 0.28)";
             break;
 
         case TokenType::ASSIGN:
@@ -364,30 +371,30 @@ QString Theme::getTokenBadgeHtml(TokenType type) {
         case TokenType::MINUS:
         case TokenType::MULT:
         case TokenType::DIV:
-            bg = "rgba(104, 64, 20, 0.28)";
+            bg = "rgba(244, 114, 182, 0.12)";
             fg = COLOR_TOKEN_OPERATOR;
-            border = "rgba(246, 187, 132, 0.40)";
+            border = "rgba(244, 114, 182, 0.28)";
             break;
 
         case TokenType::SEMICOLON:
         case TokenType::OPENBRACKET:
         case TokenType::CLOSEDBRACKET:
-            bg = "#262628";
+            bg = "rgba(148, 163, 184, 0.10)";
             fg = COLOR_TOKEN_DELIMITER;
-            border = "#404751";
+            border = "rgba(148, 163, 184, 0.22)";
             break;
 
         case TokenType::UNKNOWN:
         default:
-            bg = "rgba(147, 0, 10, 0.35)";
+            bg = "rgba(248, 113, 113, 0.14)";
             fg = COLOR_TOKEN_ERROR;
-            border = "rgba(255, 180, 171, 0.50)";
+            border = "rgba(248, 113, 113, 0.35)";
             break;
     }
 
     return QString("<span style=\"background-color:%1; color:%2; border:1px solid %3; "
-                   "border-radius:4px; padding:2px 8px; font-weight:600; font-size:11px;\">"
-                   "%4</span>")
+                   "border-radius:4px; padding:2px 7px; font-weight:500; font-size:11px; "
+                   "font-family:'JetBrains Mono','Consolas',monospace;\">%4</span>")
            .arg(bg, fg, border, label);
 }
 
@@ -423,4 +430,3 @@ QColor Theme::getTokenColor(TokenType type) {
             return QColor(COLOR_TOKEN_ERROR);
     }
 }
-

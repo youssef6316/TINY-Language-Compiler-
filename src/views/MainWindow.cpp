@@ -43,7 +43,7 @@ void MainWindow::setupUi() {
 
     // Splitter for vertically split window in halves (left and right) with dynamic resizing
     m_mainSplitter = new QSplitter(Qt::Horizontal, m_tabs);
-    m_mainSplitter->setHandleWidth(5);
+    m_mainSplitter->setHandleWidth(4);
 
     QWidget *leftPane = createLeftPane();
     QWidget *rightPane = createRightPane();
@@ -59,8 +59,8 @@ void MainWindow::setupUi() {
             [this](const QString &msg) { m_statusLeftLabel->setText(msg); });
     connect(m_parserPage, &ParserPage::metricsChanged, this, &MainWindow::onParserMetricsChanged);
 
-    m_tabs->addTab(m_mainSplitter, "  Scanner  ");
-    m_tabs->addTab(m_parserPage, "  Parser  ");
+    m_tabs->addTab(m_mainSplitter, "Scanner");
+    m_tabs->addTab(m_parserPage, "Parser");
     m_tabs->setTabToolTip(0, "Part 1: lexical analysis of TINY source code");
     m_tabs->setTabToolTip(1, "Part 2: recursive-descent parsing of a token list into a syntax tree");
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::onTabChanged);
@@ -84,7 +84,6 @@ void MainWindow::setupMenuBar() {
 
     // Edit Menu
     QMenu *editMenu = menu->addMenu("&Edit");
-    // Each action targets the editor of the tab that is currently visible.
     editMenu->addAction("Undo", QKeySequence::Undo, this, [this]() { activeEditor()->undo(); });
     editMenu->addAction("Redo", QKeySequence::Redo, this, [this]() { activeEditor()->redo(); });
     editMenu->addSeparator();
@@ -95,7 +94,7 @@ void MainWindow::setupMenuBar() {
 
     // Lexer Menu
     QMenu *lexerMenu = menu->addMenu("&Lexer");
-    lexerMenu->addAction("Scan Code (Run Lexer)", QKeySequence("F5"), this, &MainWindow::onScanCode);
+    lexerMenu->addAction("Scan Code", QKeySequence("F5"), this, &MainWindow::onScanCode);
     lexerMenu->addSeparator();
     lexerMenu->addAction("Clear Results", this, &MainWindow::onClearAll);
 
@@ -134,7 +133,7 @@ void MainWindow::setupToolBar() {
 
     // 1. Open File Button
     auto *openBtn = new QPushButton("Open File", this);
-    openBtn->setToolTip("Scanner tab: open a source file (Ctrl+O). Parser tab: open a token list.");
+    openBtn->setToolTip("Scanner tab: open source file (Ctrl+O). Parser tab: open token list.");
     openBtn->setCursor(Qt::PointingHandCursor);
     connect(openBtn, &QPushButton::clicked, this, &MainWindow::onOpenFile);
     toolbar->addWidget(openBtn);
@@ -147,27 +146,27 @@ void MainWindow::setupToolBar() {
     connect(scanBtn, &QPushButton::clicked, this, &MainWindow::onScanCode);
     toolbar->addWidget(scanBtn);
 
-    // 2b. Send to Parser: scan, hand the token list to the Parser tab and parse it
-    auto *sendBtn = new QPushButton("Send to Parser  ▶", this);
-    sendBtn->setToolTip("Scan the code, send the tokens to the Parser tab and parse them (Ctrl+F6)");
+    // 2b. Send to Parser button
+    auto *sendBtn = new QPushButton("Send to Parser", this);
+    sendBtn->setToolTip("Scan code, hand tokens to Parser tab and parse (Ctrl+F6)");
     sendBtn->setCursor(Qt::PointingHandCursor);
     connect(sendBtn, &QPushButton::clicked, this, &MainWindow::onSendToParser);
     toolbar->addWidget(sendBtn);
 
-    // 3. Clear Button (Highlighted with Alerting Red Color)
+    // 3. Clear Button
     auto *clearBtn = new QPushButton("Clear", this);
     clearBtn->setObjectName("clearActionBtn");
-    clearBtn->setToolTip("Clear the active tab (Ctrl+L)");
+    clearBtn->setToolTip("Clear active tab content (Ctrl+L)");
     clearBtn->setCursor(Qt::PointingHandCursor);
     connect(clearBtn, &QPushButton::clicked, this, &MainWindow::onClearAll);
     toolbar->addWidget(clearBtn);
 
-    // Spacer to push Export Tokens to the top-right corner
+    // Spacer to push Export Tokens to the right
     auto *spacer = new QWidget(this);
     spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     toolbar->addWidget(spacer);
 
-    // 4. Export Tokens Button (Replaces the top-right signature)
+    // 4. Export Tokens Button
     auto *exportBtn = new QPushButton("Export Tokens", this);
     exportBtn->setObjectName("exportActionBtn");
     exportBtn->setToolTip("Export token stream to text file (Ctrl+S)");
@@ -185,18 +184,21 @@ QWidget* MainWindow::createLeftPane() {
     // Header Tab
     auto *header = new QWidget(leftContainer);
     header->setFixedHeight(36);
-    header->setStyleSheet("background-color: #1E1E22; border-bottom: 1px solid #2E2E32;");
+    header->setStyleSheet(QString("background-color: %1; border-bottom: 1px solid %2;")
+                          .arg(Theme::COLOR_SURFACE_CONTAINER, Theme::COLOR_BORDER));
     auto *headerLayout = new QHBoxLayout(header);
-    headerLayout->setContentsMargins(14, 0, 14, 0);
+    headerLayout->setContentsMargins(16, 0, 16, 0);
 
     m_fileTabLabel = new QLabel("untitled.tny  •  Source Code (.tny / .txt)", header);
-    m_fileTabLabel->setStyleSheet("color: #E5E2E1; font-weight: 600; font-size: 12px;");
+    m_fileTabLabel->setStyleSheet(QString("color: %1; font-weight: 500; font-size: 12px;")
+                                  .arg(Theme::COLOR_TEXT));
     headerLayout->addWidget(m_fileTabLabel);
 
     headerLayout->addStretch();
 
-    m_editorStatsLabel = new QLabel("0 lines • 0 chars", header);
-    m_editorStatsLabel->setStyleSheet("color: #8A919D; font-family: 'JetBrains Mono', monospace; font-size: 11px;");
+    m_editorStatsLabel = new QLabel("0 lines · 0 chars", header);
+    m_editorStatsLabel->setStyleSheet(QString("color: %1; font-family: 'JetBrains Mono', monospace; font-size: 11px;")
+                                      .arg(Theme::COLOR_TEXT_MUTED));
     headerLayout->addWidget(m_editorStatsLabel);
 
     layout->addWidget(header);
@@ -219,26 +221,30 @@ QWidget* MainWindow::createRightPane() {
     // Header with Title, Badge, and Filter Input
     auto *header = new QWidget(rightContainer);
     header->setFixedHeight(36);
-    header->setStyleSheet("background-color: #1E1E22; border-bottom: 1px solid #2E2E32;");
+    header->setStyleSheet(QString("background-color: %1; border-bottom: 1px solid %2;")
+                          .arg(Theme::COLOR_SURFACE_CONTAINER, Theme::COLOR_BORDER));
     auto *headerLayout = new QHBoxLayout(header);
-    headerLayout->setContentsMargins(14, 0, 14, 0);
-    headerLayout->setSpacing(10);
+    headerLayout->setContentsMargins(16, 0, 16, 0);
+    headerLayout->setSpacing(8);
 
-    auto *titleLabel = new QLabel("Token Stream & Analysis Results", header);
-    titleLabel->setStyleSheet("color: #E5E2E1; font-weight: 600; font-size: 12px;");
+    auto *titleLabel = new QLabel("Token Stream", header);
+    titleLabel->setStyleSheet(QString("color: %1; font-weight: 500; font-size: 12px;")
+                              .arg(Theme::COLOR_TEXT));
     headerLayout->addWidget(titleLabel);
 
-    m_tokenCountBadge = new QLabel("0 Tokens Found", header);
-    m_tokenCountBadge->setStyleSheet("background-color: rgba(97, 218, 193, 0.15); color: #61DAC1; "
-                                     "border: 1px solid rgba(97, 218, 193, 0.35); border-radius: 10px; "
-                                     "padding: 2px 10px; font-size: 11px; font-weight: 600;");
+    m_tokenCountBadge = new QLabel("0 tokens", header);
+    m_tokenCountBadge->setStyleSheet(QString("background-color: rgba(96, 165, 250, 0.12); color: %1; "
+                                           "border: 1px solid rgba(96, 165, 250, 0.28); border-radius: 4px; "
+                                           "padding: 2px 8px; font-size: 11px; font-weight: 500; "
+                                           "font-family: 'JetBrains Mono', monospace;")
+                                     .arg(Theme::COLOR_TOKEN_KEYWORD));
     headerLayout->addWidget(m_tokenCountBadge);
 
     headerLayout->addStretch();
 
     m_filterEdit = new QLineEdit(header);
     m_filterEdit->setPlaceholderText("Filter tokens...");
-    m_filterEdit->setFixedWidth(190);
+    m_filterEdit->setFixedWidth(180);
     connect(m_filterEdit, &QLineEdit::textChanged, this, &MainWindow::onFilterTextChanged);
     headerLayout->addWidget(m_filterEdit);
 
@@ -267,49 +273,53 @@ QWidget* MainWindow::createRightPane() {
 
     // Diagnostics Alert Ribbon
     m_diagnosticsRibbon = new QWidget(rightContainer);
-    m_diagnosticsRibbon->setFixedHeight(46);
-    m_diagnosticsRibbon->setStyleSheet("background-color: #1A1A1D; border-top: 1px solid #2E2E32;");
+    m_diagnosticsRibbon->setFixedHeight(44);
+    m_diagnosticsRibbon->setStyleSheet(QString("background-color: %1; border-top: 1px solid %2;")
+                                       .arg(Theme::COLOR_SURFACE_CONTAINER, Theme::COLOR_BORDER));
     auto *diagLayout = new QHBoxLayout(m_diagnosticsRibbon);
-    diagLayout->setContentsMargins(14, 6, 14, 6);
-    diagLayout->setSpacing(10);
+    diagLayout->setContentsMargins(16, 6, 16, 6);
+    diagLayout->setSpacing(8);
 
-    m_diagWarningIcon = new QLabel("✓", m_diagnosticsRibbon);
-    m_diagWarningIcon->setStyleSheet("color: #61DAC1; font-weight: bold; font-size: 15px;");
+    m_diagWarningIcon = new QLabel("•", m_diagnosticsRibbon);
+    m_diagWarningIcon->setStyleSheet(QString("color: %1; font-weight: bold; font-size: 14px;")
+                                     .arg(Theme::COLOR_TEXT_MUTED));
     diagLayout->addWidget(m_diagWarningIcon);
 
-    m_diagMessageLabel = new QLabel("Ready. Press 'Scan Code' or F5 to analyze source code.", m_diagnosticsRibbon);
-    m_diagMessageLabel->setStyleSheet("color: #E5E2E1; font-size: 12px;");
+    m_diagMessageLabel = new QLabel("Ready. Open a file or paste code, then click Scan Code.", m_diagnosticsRibbon);
+    m_diagMessageLabel->setStyleSheet(QString("color: %1; font-size: 12px;")
+                                      .arg(Theme::COLOR_TEXT_MUTED));
     diagLayout->addWidget(m_diagMessageLabel);
 
     m_diagCodeBadge = new QLabel("", m_diagnosticsRibbon);
-    m_diagCodeBadge->setStyleSheet("background-color: #2A2A2E; color: #8A919D; border: 1px solid #38383E; "
-                                   "border-radius: 4px; padding: 2px 7px; font-family: monospace; font-size: 10px;");
+    m_diagCodeBadge->setStyleSheet("background-color: #241517; color: #F87171; border: 1px solid #4C1D24; "
+                                   "border-radius: 4px; padding: 2px 6px; font-family: monospace; font-size: 10px;");
     m_diagCodeBadge->setVisible(false);
     diagLayout->addWidget(m_diagCodeBadge);
 
     diagLayout->addStretch();
 
     m_errorCounterLabel = new QLabel("", m_diagnosticsRibbon);
-    m_errorCounterLabel->setStyleSheet("color: #8A919D; font-size: 11px; font-weight: 500;");
+    m_errorCounterLabel->setStyleSheet(QString("color: %1; font-size: 11px; font-weight: 500;")
+                                       .arg(Theme::COLOR_TEXT_SECONDARY));
     m_errorCounterLabel->setVisible(false);
     diagLayout->addWidget(m_errorCounterLabel);
 
     m_prevErrorBtn = new QPushButton("◀", m_diagnosticsRibbon);
-    m_prevErrorBtn->setFixedSize(28, 28);
+    m_prevErrorBtn->setFixedSize(26, 26);
     m_prevErrorBtn->setToolTip("Previous Lexical Error");
     m_prevErrorBtn->setVisible(false);
     connect(m_prevErrorBtn, &QPushButton::clicked, this, &MainWindow::onPrevErrorClicked);
     diagLayout->addWidget(m_prevErrorBtn);
 
     m_nextErrorBtn = new QPushButton("▶", m_diagnosticsRibbon);
-    m_nextErrorBtn->setFixedSize(28, 28);
+    m_nextErrorBtn->setFixedSize(26, 26);
     m_nextErrorBtn->setToolTip("Next Lexical Error");
     m_nextErrorBtn->setVisible(false);
     connect(m_nextErrorBtn, &QPushButton::clicked, this, &MainWindow::onNextErrorClicked);
     diagLayout->addWidget(m_nextErrorBtn);
 
     m_goToLineBtn = new QPushButton("Go to line →", m_diagnosticsRibbon);
-    m_goToLineBtn->setFixedHeight(28);
+    m_goToLineBtn->setFixedHeight(26);
     m_goToLineBtn->setVisible(false);
     connect(m_goToLineBtn, &QPushButton::clicked, this, &MainWindow::onGoToErrorLineClicked);
     diagLayout->addWidget(m_goToLineBtn);
@@ -322,7 +332,7 @@ QWidget* MainWindow::createRightPane() {
 void MainWindow::setupStatusBar() {
     QStatusBar *bar = statusBar();
 
-    m_statusLeftLabel = new QLabel("Status: Ready  |  TINY Compiler Studio v2.0.0  |  UTF-8", this);
+    m_statusLeftLabel = new QLabel("Ready  |  TINY Compiler Studio  |  UTF-8", this);
     bar->addWidget(m_statusLeftLabel, 1);
 
     m_statusCursorLabel = new QLabel("Ln 1, Col 1", this);
@@ -330,11 +340,11 @@ void MainWindow::setupStatusBar() {
     m_statusErrorsLabel = new QLabel("Errors: 0", this);
 
     bar->addPermanentWidget(m_statusCursorLabel);
-    bar->addPermanentWidget(new QLabel("•", this));
+    bar->addPermanentWidget(new QLabel("·", this));
     bar->addPermanentWidget(m_statusTokensLabel);
-    bar->addPermanentWidget(new QLabel("•", this));
+    bar->addPermanentWidget(new QLabel("·", this));
     bar->addPermanentWidget(m_statusErrorsLabel);
-    bar->addPermanentWidget(new QLabel("  ", this));
+    bar->addPermanentWidget(new QLabel(" ", this));
 }
 
 void MainWindow::onOpenFile() {
@@ -368,7 +378,7 @@ void MainWindow::onOpenFile() {
         updateTokenTable();
         updateDiagnosticsRibbon();
 
-        m_statusLeftLabel->setText(QString("File loaded: %1. Click 'Scan Code' to tokenize.").arg(info.fileName()));
+        m_statusLeftLabel->setText(QString("Loaded %1. Click 'Scan Code' to tokenize.").arg(info.fileName()));
         updateStatusBarMetrics();
     } else {
         QMessageBox::critical(this, "File Open Error", "Failed to open file:\n" + error);
@@ -415,7 +425,7 @@ void MainWindow::onClearAll() {
     updateTokenTable();
     updateDiagnosticsRibbon();
     updateStatusBarMetrics();
-    m_statusLeftLabel->setText("Cleared all content and analysis results. Ready.");
+    m_statusLeftLabel->setText("Cleared all content. Ready.");
 }
 
 void MainWindow::onExportTokens() {
@@ -462,7 +472,7 @@ void MainWindow::updateTokenTable() {
         // Col 0: #
         auto *itemIndex = new QTableWidgetItem(QString::number(row + 1));
         itemIndex->setTextAlignment(Qt::AlignCenter);
-        itemIndex->setForeground(QColor("#73737C"));
+        itemIndex->setForeground(QColor(Theme::COLOR_TEXT_MUTED));
         m_tableWidget->setItem(row, 0, itemIndex);
 
         // Col 1: Token Value
@@ -487,13 +497,13 @@ void MainWindow::updateTokenTable() {
             desc = token.errorMessage + QString(" (line %1, col %2)").arg(token.line).arg(token.column).toStdString();
         }
         auto *itemDesc = new QTableWidgetItem(QString::fromStdString(desc));
-        itemDesc->setForeground(token.isError() ? QColor("#FFB4AB") : QColor("#B0B8C4"));
+        itemDesc->setForeground(token.isError() ? QColor(Theme::COLOR_ERROR) : QColor(Theme::COLOR_TEXT_SECONDARY));
         m_tableWidget->setItem(row, 3, itemDesc);
 
         row++;
     }
 
-    m_tokenCountBadge->setText(QString("%1 Tokens Found").arg(m_currentTokens.size()));
+    m_tokenCountBadge->setText(QString("%1 tokens").arg(m_currentTokens.size()));
     onFilterTextChanged(m_filterEdit->text());
 }
 
@@ -523,17 +533,22 @@ void MainWindow::updateDiagnosticsRibbon() {
 
     if (errorCount == 0) {
         if (m_currentTokens.empty()) {
-            m_diagnosticsRibbon->setStyleSheet("background-color: #1A1A1D; border-top: 1px solid #2E2E32;");
-            m_diagWarningIcon->setText("ℹ");
-            m_diagWarningIcon->setStyleSheet("color: #8A919D; font-weight: bold; font-size: 14px;");
-            m_diagMessageLabel->setText("Ready. Paste code or open a file, then click 'Scan Code' (F5).");
-            m_diagMessageLabel->setStyleSheet("color: #8A919D; font-size: 12px;");
+            m_diagnosticsRibbon->setStyleSheet(QString("background-color: %1; border-top: 1px solid %2;")
+                                               .arg(Theme::COLOR_SURFACE_CONTAINER, Theme::COLOR_BORDER));
+            m_diagWarningIcon->setText("•");
+            m_diagWarningIcon->setStyleSheet(QString("color: %1; font-weight: bold; font-size: 14px;")
+                                             .arg(Theme::COLOR_TEXT_MUTED));
+            m_diagMessageLabel->setText("Ready. Open a file or paste code, then click Scan Code.");
+            m_diagMessageLabel->setStyleSheet(QString("color: %1; font-size: 12px;")
+                                              .arg(Theme::COLOR_TEXT_MUTED));
         } else {
-            m_diagnosticsRibbon->setStyleSheet("background-color: #14241E; border-top: 1px solid #005144;");
+            m_diagnosticsRibbon->setStyleSheet("background-color: #13221C; border-top: 1px solid #1B3D2F;");
             m_diagWarningIcon->setText("✓");
-            m_diagWarningIcon->setStyleSheet("color: #61DAC1; font-weight: bold; font-size: 15px;");
-            m_diagMessageLabel->setText("All tokens scanned cleanly. 0 lexical errors.");
-            m_diagMessageLabel->setStyleSheet("color: #61DAC1; font-weight: 500; font-size: 12px;");
+            m_diagWarningIcon->setStyleSheet(QString("color: %1; font-weight: bold; font-size: 14px;")
+                                             .arg(Theme::COLOR_SUCCESS));
+            m_diagMessageLabel->setText("0 lexical errors · all tokens verified");
+            m_diagMessageLabel->setStyleSheet(QString("color: %1; font-weight: 500; font-size: 12px;")
+                                              .arg(Theme::COLOR_SUCCESS));
         }
         m_diagCodeBadge->setVisible(false);
         m_goToLineBtn->setVisible(false);
@@ -541,22 +556,25 @@ void MainWindow::updateDiagnosticsRibbon() {
         m_nextErrorBtn->setVisible(false);
         m_errorCounterLabel->setVisible(false);
     } else {
-        m_diagnosticsRibbon->setStyleSheet("background-color: #2D1416; border-top: 1px solid #93000A;");
-        m_diagWarningIcon->setText("⚠");
-        m_diagWarningIcon->setStyleSheet("color: #FFB4AB; font-weight: bold; font-size: 15px;");
+        m_diagnosticsRibbon->setStyleSheet(QString("background-color: %1; border-top: 1px solid #4C1D24;")
+                                           .arg(Theme::COLOR_ERROR_CONTAINER));
+        m_diagWarningIcon->setText("!");
+        m_diagWarningIcon->setStyleSheet(QString("color: %1; font-weight: bold; font-size: 14px;")
+                                         .arg(Theme::COLOR_ERROR));
 
         if (m_currentErrorIndex >= 0 && m_currentErrorIndex < errorCount) {
             size_t tokenIdx = m_errorTokenIndices[m_currentErrorIndex];
             const auto &errToken = m_currentTokens[tokenIdx];
 
-            QString msg = QString("Warning: %1 found at line %2, column %3.")
+            QString msg = QString("Lexical error: %1 found at line %2, col %3.")
                           .arg(QString::fromStdString(errToken.errorMessage))
                           .arg(errToken.line)
                           .arg(errToken.column);
             m_diagMessageLabel->setText(msg);
-            m_diagMessageLabel->setStyleSheet("color: #FFB4AB; font-weight: 500; font-size: 12px;");
+            m_diagMessageLabel->setStyleSheet(QString("color: %1; font-weight: 500; font-size: 12px;")
+                                              .arg(Theme::COLOR_ERROR));
 
-            m_diagCodeBadge->setText(QString("LEX_ERR_%1").arg(m_currentErrorIndex + 1, 3, 10, QChar('0')));
+            m_diagCodeBadge->setText(QString("ERR-%1").arg(m_currentErrorIndex + 1, 3, 10, QChar('0')));
             m_diagCodeBadge->setVisible(true);
 
             m_errorCounterLabel->setText(QString("%1 of %2 errors").arg(m_currentErrorIndex + 1).arg(errorCount));
@@ -607,7 +625,7 @@ void MainWindow::onCursorInfoChanged(int line, int col) {
 }
 
 void MainWindow::onEditorStatsChanged(int lines, int chars) {
-    m_editorStatsLabel->setText(QString("%1 lines • %2 chars").arg(lines).arg(chars));
+    m_editorStatsLabel->setText(QString("%1 lines · %2 chars").arg(lines).arg(chars));
 }
 
 void MainWindow::updateStatusBarMetrics(double elapsedMs) {
@@ -619,7 +637,7 @@ void MainWindow::updateStatusBarMetrics(double elapsedMs) {
 
     if (elapsedMs > 0.0) {
         m_statusLeftLabel->setText(
-            QString("Status: Scan Completed Successfully (%1 ms)  |  TINY Compiler Studio v2.0.0  |  Ready")
+            QString("Scan finished (%1 ms)  |  TINY Compiler Studio  |  Ready")
             .arg(elapsedMs, 0, 'f', 2)
         );
     }

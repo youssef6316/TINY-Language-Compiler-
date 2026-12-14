@@ -1,4 +1,5 @@
 #include "CodeEditor.h"
+#include "Theme.h"
 #include <QPainter>
 #include <QTextBlock>
 #include <QFont>
@@ -38,7 +39,7 @@ int CodeEditor::lineNumberAreaWidth() {
         digits++;
     }
 
-    int space = 20 + fontMetrics().horizontalAdvance(QLatin1Char('9')) * qMax(2, digits);
+    int space = 18 + fontMetrics().horizontalAdvance(QLatin1Char('9')) * qMax(2, digits);
     return space;
 }
 
@@ -82,7 +83,7 @@ void CodeEditor::highlightCurrentLine() {
 
     if (!isReadOnly()) {
         QTextEdit::ExtraSelection selection;
-        QColor lineColor = QColor("#1E1E22");
+        QColor lineColor = QColor("#1A1C22");
         selection.format.setBackground(lineColor);
         selection.format.setProperty(QTextFormat::FullWidthSelection, true);
         selection.cursor = textCursor();
@@ -95,7 +96,7 @@ void CodeEditor::highlightCurrentLine() {
         QTextBlock block = document()->findBlockByNumber(m_errorHighlightedLine - 1);
         if (block.isValid()) {
             QTextEdit::ExtraSelection errSelection;
-            errSelection.format.setBackground(QColor(147, 0, 10, 85));
+            errSelection.format.setBackground(QColor(248, 113, 113, 40));
             errSelection.format.setProperty(QTextFormat::FullWidthSelection, true);
             QTextCursor errCursor(block);
             errSelection.cursor = errCursor;
@@ -130,10 +131,10 @@ void CodeEditor::clearErrorHighlight() {
 
 void CodeEditor::lineNumberAreaPaintEvent(QPaintEvent *event) {
     QPainter painter(m_lineNumberArea);
-    painter.fillRect(event->rect(), QColor("#18181A"));
+    painter.fillRect(event->rect(), QColor(Theme::COLOR_SURFACE_LOW));
 
     // Dividing border
-    painter.setPen(QColor("#2E2E32"));
+    painter.setPen(QColor(Theme::COLOR_BORDER));
     painter.drawLine(m_lineNumberArea->width() - 1, event->rect().top(),
                      m_lineNumberArea->width() - 1, event->rect().bottom());
 
@@ -149,14 +150,14 @@ void CodeEditor::lineNumberAreaPaintEvent(QPaintEvent *event) {
             QString number = QString::number(blockNumber + 1);
 
             if (blockNumber + 1 == m_errorHighlightedLine) {
-                painter.setPen(QColor("#FFB4AB")); // Error line text
+                painter.setPen(QColor(Theme::COLOR_ERROR)); // Error line text
             } else if (blockNumber == currentLine) {
-                painter.setPen(QColor("#FFFFFF")); // Active line text
+                painter.setPen(QColor(Theme::COLOR_TEXT)); // Active line text
             } else {
-                painter.setPen(QColor("#73737C")); // Normal gutter text
+                painter.setPen(QColor(Theme::COLOR_TEXT_MUTED)); // Normal gutter text
             }
 
-            painter.drawText(0, top, m_lineNumberArea->width() - 8, fontMetrics().height(),
+            painter.drawText(0, top, m_lineNumberArea->width() - 10, fontMetrics().height(),
                              Qt::AlignRight | Qt::AlignVCenter, number);
         }
 
@@ -166,4 +167,3 @@ void CodeEditor::lineNumberAreaPaintEvent(QPaintEvent *event) {
         ++blockNumber;
     }
 }
-
