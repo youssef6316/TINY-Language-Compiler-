@@ -36,13 +36,10 @@ jobs:
       - name: Build and Test with CMake & Ninja
         shell: msys2 {0}
         run: |
-          mkdir build
-          cd build
-          cmake -G "Ninja" -DCMAKE_BUILD_TYPE=Release ..
-          cmake --build .
-          
-          # Run the unit tests automatically on CI
-          ./ScannerUnitTests.exe
+          # CMakeLists.txt and CMakePresets.json live in cmake/;
+          # the release preset configures into build/release, builds, and runs ctest.
+          cd cmake
+          cmake --workflow --preset release
 
       # 3. Package Executable, DLLs, and Plugins into a Clean Zip Archive
       - name: Package Standalone Distribution
@@ -50,7 +47,7 @@ jobs:
         run: |
           mkdir -p dist
           # Copy main executable
-          cp build/TINYScanner.exe dist/
+          cp build/release/TINYScanner.exe dist/
           
           # Use windeployqt6 to bundle Qt DLLs, plugins, and translations automatically
           /ucrt64/bin/windeployqt6.exe --release dist/TINYScanner.exe

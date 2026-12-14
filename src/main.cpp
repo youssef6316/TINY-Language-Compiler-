@@ -10,8 +10,8 @@ int main(int argc, char *argv[]) {
 #endif
 
     QApplication app(argc, argv);
-    app.setApplicationName("TINY Lexical Analyzer Studio");
-    app.setApplicationVersion("1.0.0");
+    app.setApplicationName("TINY Compiler Studio");
+    app.setApplicationVersion("2.0.0");
     app.setOrganizationName("Compiler Engineering");
 
     // Apply custom IDE dark theme stylesheet

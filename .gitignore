@@ -71,3 +71,4 @@ Testing/
 # QT files
 /.qtcreator
 /qt
+graphify-out*

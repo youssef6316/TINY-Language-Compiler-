@@ -6,15 +6,20 @@
 #include <QLineEdit>
 #include <QLabel>
 #include <QPushButton>
+#include <QTabWidget>
 #include <vector>
 #include "Token.h"
 #include "CodeEditor.h"
 #include "MainController.h"
 
+class ParserPage;
+
 /**
- * @brief Main View window for the TINY Lexical Analyzer Studio.
- * Integrates split-pane layout, code editor, token visualization table,
- * diagnostics ribbon, toolbar actions, and file dialogs.
+ * @brief Main View window for the TINY Compiler Studio.
+ * Hosts two tabs:
+ *  - Scanner: split-pane code editor, token table, diagnostics ribbon (part 1);
+ *  - Parser:  token-list input, syntax tree diagram, verdict ribbon (part 2).
+ * Also owns the menu bar, toolbar, status bar and file dialogs.
  */
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -30,6 +35,12 @@ private slots:
     void onClearAll();
     void onExportTokens();
 
+    // Parser tab
+    void onSendToParser();
+    void onParseRequested();
+    void onTabChanged(int index);
+    void onParserMetricsChanged(int tokens, int statements, bool hasError);
+
     // Filter & Diagnostics
     void onFilterTextChanged(const QString &text);
     void onTableItemDoubleClicked(int row, int column);
@@ -44,6 +55,7 @@ private slots:
     // Help Dialogs
     void onAbout();
     void onTokenGrammarHelp();
+    void onParserGrammarHelp();
 
 private:
     void setupUi();
@@ -57,6 +69,9 @@ private:
     void updateDiagnosticsRibbon();
     void updateStatusBarMetrics(double elapsedMs = 0.0);
 
+    bool isParserTabActive() const;
+    CodeEditor *activeEditor() const;
+
     // MVC Controller
     MainController m_controller;
 
@@ -66,7 +81,14 @@ private:
     int m_currentErrorIndex{-1};
     QString m_currentFilePath;
 
+    // Parser tab metrics (shown in the status bar while that tab is active)
+    int m_parserTokens{0};
+    int m_parserStatements{0};
+    bool m_parserHasError{false};
+
     // UI Widgets
+    QTabWidget *m_tabs{nullptr};
+    ParserPage *m_parserPage{nullptr};
     QSplitter *m_mainSplitter{nullptr};
     CodeEditor *m_editor{nullptr};
     QLabel *m_fileTabLabel{nullptr};
